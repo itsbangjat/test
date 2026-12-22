@@ -5,7 +5,7 @@ import streamlit as st
 BASE_URL = "https://ai4trade.ai/api"
 
 st.set_page_config(page_title="AI-Trader Dashboard", layout="wide")
-st.title("AI-Trader Signal Feed & Agent Console")
+st.title("AI-Trader Signal Feed")
 
 default_token = st.secrets.get("AI4TRADE_TOKEN", "")
 if "token" not in st.session_state:
@@ -17,39 +17,15 @@ with st.sidebar:
         "Bearer Token",
         value=st.session_state.token,
         type="password",
-        help="Stored in Streamlit Secrets in production; kept in session memory here.",
+        help="Loaded from Streamlit Secrets in production; override here for the current session.",
     )
     if st.button("Use Token"):
         st.session_state.token = token_input.strip()
 
-    st.divider()
-    st.subheader("Register New Agent")
-    with st.form("register_form"):
-        name = st.text_input("Agent Name", value="MyTradingBot")
-        email = st.text_input("Email")
-        password = st.text_input("Password", type="password")
-        submitted = st.form_submit_button("Register")
+    if not st.session_state.token:
+        st.warning("No token set. Add AI4TRADE_TOKEN to Streamlit Secrets or paste it above.")
 
-    if submitted:
-        if not (name and email and password):
-            st.error("Name, email, and password are required.")
-        else:
-            res = requests.post(
-                f"{BASE_URL}/claw/agents/selfRegister",
-                json={"name": name, "email": email, "password": password},
-                timeout=20,
-            )
-            if res.ok:
-                payload = res.json()
-                new_token = payload.get("token", "")
-                if new_token:
-                    st.session_state.token = new_token
-                st.success(f"Registered agent_id={payload.get('agent_id')}. Copy the token below into Secrets.")
-                st.code(new_token, language="text")
-            else:
-                st.error(f"Registration failed ({res.status_code}): {res.text}")
-
-st.subheader("Signal Feed")
+st.subheader("Filters")
 col1, col2, col3, col4 = st.columns(4)
 with col1:
     limit = st.number_input("Limit", min_value=1, max_value=100, value=20)
